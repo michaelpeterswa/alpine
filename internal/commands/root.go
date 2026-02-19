@@ -1,8 +1,7 @@
 /*
 Copyright © 2021 michaelpeterswa
-
 */
-package cmd
+package commands
 
 import (
 	"os"

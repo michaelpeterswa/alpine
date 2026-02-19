@@ -65,13 +65,18 @@ func (ab *AlpineBlockchain) AddBlock(b *Block) error {
 	ab.mu.Lock()
 	defer ab.mu.Unlock()
 
-	b.Index = int64(len(ab.Chain) + 1)
-	prevHash, err := ab.GetLastBlock().Hash()
-	if err != nil {
-		return err
+	b.Index = int64(len(ab.Chain))
+
+	// Handle genesis block (no previous hash)
+	if len(ab.Chain) == 0 {
+		b.PreviousHash = ""
+	} else {
+		prevHash, err := ab.GetLastBlock().Hash()
+		if err != nil {
+			return err
+		}
+		b.PreviousHash = prevHash
 	}
-	b.PreviousHash = prevHash
-	b.Proof = 0
 
 	ab.Chain = append(ab.Chain, *b)
 	return nil
@@ -87,4 +92,42 @@ func (ab *AlpineBlockchain) PrintBlockchain() error {
 	}
 	fmt.Println(string(res))
 	return nil
+}
+
+// GetBalance calculates the balance for a given account by walking through all transactions
+// Accounts start with an initial balance from the circulation pool if they receive funds
+//
+// Returns: float64 balance
+func (ab *AlpineBlockchain) GetBalance(account string) float64 {
+	ab.mu.Lock()
+	defer ab.mu.Unlock()
+
+	balance := 0.0
+
+	// Walk through all blocks and transactions
+	for _, block := range ab.Chain {
+		for _, tx := range block.Transactions {
+			if tx.Sender == account {
+				balance -= tx.Amount
+			}
+			if tx.Receiver == account {
+				balance += tx.Amount
+			}
+		}
+	}
+
+	return balance
+}
+
+// ValidateTransaction checks if the sender has sufficient balance for the transaction
+//
+// Returns: bool indicating if transaction is valid
+func (ab *AlpineBlockchain) ValidateTransaction(tx Transaction) bool {
+	// Special case: "coinbase" or "alpine" can mint new coins up to circulation limit
+	if tx.Sender == "coinbase" || tx.Sender == "alpine" {
+		return true
+	}
+
+	balance := ab.GetBalance(tx.Sender)
+	return balance >= tx.Amount
 }

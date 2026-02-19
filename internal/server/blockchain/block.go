@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 )
 
@@ -15,6 +16,7 @@ type Block struct {
 	Transactions []Transaction `json:"transactions"`
 	Proof        int64         `json:"proof"`
 	PreviousHash string        `json:"previous-hash"`
+	MinerAddress string        `json:"miner-address"`
 }
 
 // Create new *Block with current timestamp
@@ -46,4 +48,37 @@ func (b *Block) Hash() (string, error) {
 	hash := sha512.Sum512(res)
 	strHash := hex.EncodeToString(hash[:])
 	return strHash, nil
+}
+
+// Mine performs proof-of-work by finding a nonce that produces a hash with 'difficulty' leading zeros
+//
+// Returns: error
+func (b *Block) Mine(difficulty int) error {
+	target := strings.Repeat("0", difficulty)
+	b.Proof = 0
+
+	for {
+		hash, err := b.Hash()
+		if err != nil {
+			return err
+		}
+
+		if strings.HasPrefix(hash, target) {
+			return nil
+		}
+
+		b.Proof++
+	}
+}
+
+// ValidateProof checks if the block's proof produces a hash with the required difficulty
+//
+// Returns: bool indicating if proof is valid, and error
+func (b *Block) ValidateProof(difficulty int) (bool, error) {
+	target := strings.Repeat("0", difficulty)
+	hash, err := b.Hash()
+	if err != nil {
+		return false, err
+	}
+	return strings.HasPrefix(hash, target), nil
 }

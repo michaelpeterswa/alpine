@@ -7,6 +7,7 @@ import (
 	"regexp"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/michaelpeterswa/alpine/internal/server/blockchain"
 	"github.com/rivo/tview"
 	"github.com/spf13/cobra"
 )
@@ -15,7 +16,10 @@ type PageWrapper struct {
 	Pages *tview.Pages
 }
 
-var currentWallet *Wallet
+var (
+	currentWallet *Wallet
+	serverURL     string
+)
 
 func Run(cmd *cobra.Command) {
 
@@ -29,7 +33,12 @@ func Run(cmd *cobra.Command) {
 
 	dirFlag, err := cmd.Flags().GetString("directory")
 	if err != nil {
-		log.Fatal("couldnt gather flags")
+		log.Fatal("couldn't gather flags")
+	}
+
+	serverURL, err = cmd.Flags().GetString("server")
+	if err != nil {
+		log.Fatal("couldn't get server flag")
 	}
 
 	menuFlex := buildMenuPage(app, pwrap)
@@ -94,7 +103,14 @@ func buildAccountPage(app *tview.Application, pwrap PageWrapper, wallet *Wallet)
 	text.SetText(fmt.Sprintf("Account Name: %s\nPublic Key: 0x%x", wallet.Name, *wallet.PublicKey))
 
 	accountList := tview.NewList().
-		AddItem("New Transaction", "Create a New Transaction on Alpine", 'n', nil).
+		AddItem("New Transaction", "Create a New Transaction on Alpine", 'n', func() {
+			transactionPage := buildTransactionPage(app, pwrap, wallet)
+			pwrap.Pages.AddAndSwitchToPage("transaction", transactionPage, true)
+		}).
+		AddItem("Mine Blocks", "Start mining blocks for Alpine", 'm', func() {
+			miningPage := buildMiningPage(app, pwrap, wallet)
+			pwrap.Pages.AddAndSwitchToPage("mining", miningPage, true)
+		}).
 		AddItem("Save Wallet", "Save Alpenglow Wallet", 's', func() {
 			err := SaveWallet(*wallet)
 			if err != nil {
@@ -198,4 +214,92 @@ func buildLoaderPage(app *tview.Application, pwrap PageWrapper, dir string) *tvi
 func keyPairInitialization(app *tview.Application, pwrap PageWrapper) {
 	namePage := buildWalletNameInput(app, pwrap)
 	pwrap.Pages.AddAndSwitchToPage("walletname", namePage, true)
+}
+
+func buildTransactionPage(app *tview.Application, pwrap PageWrapper, wallet *Wallet) *tview.Form {
+	form := tview.NewForm()
+
+	var receiver, amount string
+
+	form.AddInputField("Receiver Address", "", 0, nil, func(text string) {
+		receiver = text
+	})
+	form.AddInputField("Amount", "", 0, nil, func(text string) {
+		amount = text
+	})
+	form.AddButton("Send Transaction", func() {
+		// Parse amount
+		var amountFloat float64
+		_, err := fmt.Sscanf(amount, "%f", &amountFloat)
+		if err != nil {
+			showError(app, pwrap, "Invalid amount format")
+			return
+		}
+
+		// Create transaction
+		tx := blockchain.NewTransaction(wallet.PublicHex, receiver, amountFloat)
+
+		// Sign transaction
+		signedTx, err := wallet.SignTransaction(tx)
+		if err != nil {
+			showError(app, pwrap, fmt.Sprintf("Failed to sign: %v", err))
+			return
+		}
+
+		// Submit transaction
+		err = wallet.SubmitTransaction(serverURL, signedTx)
+		if err != nil {
+			showError(app, pwrap, fmt.Sprintf("Failed to submit: %v", err))
+			return
+		}
+
+		showSuccess(app, pwrap, "Transaction submitted successfully!")
+	})
+	form.AddButton("Cancel", func() {
+		pwrap.Pages.AddAndSwitchToPage("account", buildAccountPage(app, pwrap, wallet), true)
+	})
+
+	form.SetBorder(true).SetTitle(" New Transaction ").SetBackgroundColor(tcell.ColorDefault)
+
+	return form
+}
+
+func buildMiningPage(app *tview.Application, pwrap PageWrapper, wallet *Wallet) *tview.Flex {
+	text := tview.NewTextView()
+	text.SetBorder(true).SetTitle(" Mining Status ").SetBackgroundColor(tcell.ColorDefault)
+	text.SetDynamicColors(true)
+	text.SetText("[yellow]Mining functionality coming soon!\n\n[white]Use the 'alpine mine' command to mine blocks:\n\n  alpine mine --server " + serverURL + " --continuous")
+
+	backButton := tview.NewButton("Back to Account").SetSelectedFunc(func() {
+		pwrap.Pages.AddAndSwitchToPage("account", buildAccountPage(app, pwrap, wallet), true)
+	})
+
+	flex := tview.NewFlex().
+		SetDirection(tview.FlexRow).
+		AddItem(text, 0, 1, false).
+		AddItem(backButton, 1, 0, true)
+
+	return flex
+}
+
+func showError(app *tview.Application, pwrap PageWrapper, message string) {
+	modal := tview.NewModal().
+		SetText(message).
+		AddButtons([]string{"OK"}).
+		SetDoneFunc(func(buttonIndex int, buttonLabel string) {
+			pwrap.Switch("account")
+		})
+
+	pwrap.Pages.AddAndSwitchToPage("error", modal, true)
+}
+
+func showSuccess(app *tview.Application, pwrap PageWrapper, message string) {
+	modal := tview.NewModal().
+		SetText(message).
+		AddButtons([]string{"OK"}).
+		SetDoneFunc(func(buttonIndex int, buttonLabel string) {
+			pwrap.Switch("account")
+		})
+
+	pwrap.Pages.AddAndSwitchToPage("success", modal, true)
 }

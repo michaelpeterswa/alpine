@@ -1,8 +1,7 @@
 /*
 Copyright © 2021 michaelpeterswa
-
 */
-package cmd
+package commands
 
 import (
 	"log"
@@ -30,4 +29,5 @@ func init() {
 		log.Fatal("failed to get working directory")
 	}
 	walletCmd.PersistentFlags().StringP("directory", "d", path, "Set the directory for file operations")
+	walletCmd.PersistentFlags().StringP("server", "s", "http://localhost:8080", "Alpine blockchain server URL")
 }

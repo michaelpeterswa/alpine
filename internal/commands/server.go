@@ -1,8 +1,7 @@
 /*
 Copyright © 2021 michaelpeterswa
-
 */
-package cmd
+package commands
 
 import (
 	"github.com/michaelpeterswa/alpine/internal/server/blockchain"
@@ -22,5 +21,8 @@ var serverCmd = &cobra.Command{
 func init() {
 	rootCmd.AddCommand(serverCmd)
 	serverCmd.PersistentFlags().Int64P("tpb", "b", 2, "Transactions Per Block")
-	serverCmd.PersistentFlags().Int64P("circulation", "c", 10, "Coins in Circulation")
+	serverCmd.PersistentFlags().Int64P("circulation", "c", 0, "Initial Coins in Circulation")
+	serverCmd.PersistentFlags().IntP("difficulty", "d", 3, "Mining Difficulty (number of leading zeros)")
+	serverCmd.PersistentFlags().Float64P("block-reward", "r", 50.0, "Block reward for miners")
+	serverCmd.PersistentFlags().Int64P("max-supply", "m", 21000000, "Maximum coin supply")
 }
