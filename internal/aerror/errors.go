@@ -22,6 +22,20 @@ const (
 	SignatureBadLength
 	// Hashing Error
 	HashError
+	// Insufficient Balance for Transaction
+	InsufficientBalance
+	// Invalid Proof of Work
+	InvalidProof
+	// Invalid Previous Hash
+	InvalidPreviousHash
+	// Invalid Transaction
+	InvalidTransaction
+	// JSON Decode Error
+	JSONDecodeError
+	// Invalid Coinbase Transaction
+	InvalidCoinbase
+	// Maximum Supply Exceeded
+	MaxSupplyExceeded
 )
 
 func AerrorToName(ae AlpineError) string {
@@ -36,6 +50,20 @@ func AerrorToName(ae AlpineError) string {
 		return "SignatureBadLength"
 	case HashError:
 		return "HashError"
+	case InsufficientBalance:
+		return "InsufficientBalance"
+	case InvalidProof:
+		return "InvalidProof"
+	case InvalidPreviousHash:
+		return "InvalidPreviousHash"
+	case InvalidTransaction:
+		return "InvalidTransaction"
+	case JSONDecodeError:
+		return "JSONDecodeError"
+	case InvalidCoinbase:
+		return "InvalidCoinbase"
+	case MaxSupplyExceeded:
+		return "MaxSupplyExceeded"
 	default:
 		return "NotImplemented"
 	}

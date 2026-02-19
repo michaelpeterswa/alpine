@@ -23,6 +23,6 @@ func NewTransaction(s string, r string, a float64) Transaction {
 	return Transaction{
 		Sender:   s,
 		Receiver: r,
-		Amount:   1.0,
+		Amount:   a,
 	}
 }

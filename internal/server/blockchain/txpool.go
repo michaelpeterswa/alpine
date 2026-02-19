@@ -48,3 +48,17 @@ func (tp *TransactionPool) Len() int {
 
 	return tp.txPool.Len()
 }
+
+func (tp *TransactionPool) Remove(tx Transaction) {
+	tp.mu.Lock()
+	defer tp.mu.Unlock()
+
+	// Find and remove the transaction from the pool
+	for e := tp.txPool.Front(); e != nil; e = e.Next() {
+		poolTx := e.Value.(Transaction)
+		if poolTx.Sender == tx.Sender && poolTx.Receiver == tx.Receiver && poolTx.Amount == tx.Amount {
+			tp.txPool.Remove(e)
+			return
+		}
+	}
+}
